@@ -64,8 +64,12 @@ repository root with Python 3.11 or newer.
 
 ```bash
 PYTHONPATH=src python -m ruleset_notebook.compiler.ivy \
-  rules.txt inputs.txt -o notebook.ivy --verify
+  --example larger -o larger.ivy --verify
 ```
+
+This loads the built-in `larger` example and verifies the results `9`, `7`,
+and `-1`. For a custom notebook, save the rule text and input text to
+separate UTF-8 files and pass their paths in place of `--example larger`.
 
 The producer lowers the parsed rules and inputs to Vine and calls
 `vine build` to emit the Ivy file. Its generated program matches rules in
@@ -75,7 +79,7 @@ C. Verification compares the full trace with Python, including positions,
 partial results, and stop reasons. Use `--max-steps` and `--max-depth` to
 set the limits embedded in the program.
 
-Run `ivm run notebook.ivy` from the repository root to see IVM's interaction
+Run `ivm run larger.ivy` from the repository root to see IVM's interaction
 statistics alongside the notebook trace. An individual notebook step can
 involve multiple IVM interactions. Use `--no-stats` for just the notebook
 trace. [IVM overview](https://vine.dev/docs/ivy-ivm/ivm)

@@ -5,7 +5,6 @@ import pytest
 from ruleset_notebook.compiler.ivy import main
 from ruleset_notebook.compiler.ivy_codegen import IvyCompilationError, generate_vine
 from ruleset_notebook.domain import EvaluationSettings
-from ruleset_notebook.examples import example_by_key
 from ruleset_notebook.language import parse_inputs, parse_rules
 
 requires_ivy = pytest.mark.skipif(
@@ -17,14 +16,9 @@ requires_ivy = pytest.mark.skipif(
 @requires_ivy
 @pytest.mark.parametrize("key", ["larger", "addition", "factorial"])
 def test_ivy_cli_verifies_a_shipped_example(key, tmp_path, capsys):
-    example = example_by_key(key)
-    rules = tmp_path / "rules.txt"
-    inputs = tmp_path / "inputs.txt"
     output = tmp_path / "notebook.ivy"
-    rules.write_text(example.rules_text, encoding="utf-8")
-    inputs.write_text(example.inputs_text, encoding="utf-8")
 
-    assert main([str(rules), str(inputs), "-o", str(output), "--verify"]) == 0
+    assert main(["--example", key, "-o", str(output), "--verify"]) == 0
     assert output.read_text(encoding="utf-8").lstrip().startswith("iv:main {")
     assert "Generated Ivy trace matches Python." in capsys.readouterr().err
 

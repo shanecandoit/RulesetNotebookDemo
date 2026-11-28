@@ -9,6 +9,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from ..domain import EvaluationSettings
+from ..examples import EXAMPLES, example_by_key
 from ..language import parse_inputs, parse_rules
 from .ivy_codegen import generate_vine
 from .verification import (
@@ -33,8 +34,15 @@ def main(argv: list[str] | None = None) -> int:
         prog="python -m ruleset_notebook.compiler.ivy",
         description="Generate an Ivy program from notebook rules and inputs.",
     )
-    parser.add_argument("rules", type=Path, help="UTF-8 notebook rules file")
-    parser.add_argument("inputs", type=Path, help="UTF-8 notebook inputs file")
+    parser.add_argument("rules", type=Path, nargs="?", help="UTF-8 notebook rules file")
+    parser.add_argument(
+        "inputs", type=Path, nargs="?", help="UTF-8 notebook inputs file"
+    )
+    parser.add_argument(
+        "--example",
+        choices=[example.key for example in EXAMPLES],
+        help="load the rules and inputs from a shipped notebook example",
+    )
     parser.add_argument("-o", "--output", type=Path, help="Ivy file (default: stdout)")
     parser.add_argument("--vine", default="vine", help="path to the Vine compiler")
     parser.add_argument(
@@ -48,16 +56,26 @@ def main(argv: list[str] | None = None) -> int:
         help="run Ivy and compare its trace with Python",
     )
     args = parser.parse_args(argv)
+    if args.example is None and (args.rules is None or args.inputs is None):
+        parser.error("provide both source files or use --example larger")
+    if args.example is not None and (args.rules is not None or args.inputs is not None):
+        parser.error("--example cannot be combined with source files")
 
     try:
         settings = EvaluationSettings(args.max_steps, args.max_depth)
-        if args.output is not None and args.output.resolve() in {
-            args.rules.resolve(),
-            args.inputs.resolve(),
-        }:
-            raise ValueError("output must differ from the rules and inputs files")
-        rules = parse_rules(args.rules.read_text(encoding="utf-8"))
-        inputs = parse_inputs(args.inputs.read_text(encoding="utf-8"))
+        if args.example is not None:
+            example = example_by_key(args.example)
+            rules_text, inputs_text = example.rules_text, example.inputs_text
+        else:
+            if args.output is not None and args.output.resolve() in {
+                args.rules.resolve(),
+                args.inputs.resolve(),
+            }:
+                raise ValueError("output must differ from the rules and inputs files")
+            rules_text = args.rules.read_text(encoding="utf-8")
+            inputs_text = args.inputs.read_text(encoding="utf-8")
+        rules = parse_rules(rules_text)
+        inputs = parse_inputs(inputs_text)
         source = generate_vine(rules, inputs, settings)
         vine = _find_tool(args.vine, "--vine")
         ivm = _find_tool(args.ivm, "--ivm") if args.verify else None
